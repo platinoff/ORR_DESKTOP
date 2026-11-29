@@ -2,7 +2,7 @@
 name = "orr_desktop"
 version = "0.1.0"
 edition = "2024"
-description = "Windows system-tray screen recorder: WGC/GDI capture, OpenH264 encode, MP4 mux — zero external processes"
+description = "Windows system-tray screen recorder: native WGC/GDI capture, OpenH264 encode and MP4 mux in-process; legacy ffmpeg/explorer paths remain (docs/ROADMAP.md)"
 license = "MIT"
 repository = "https://github.com/platinoff/ORR_DESKTOP"
 
