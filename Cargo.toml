@@ -6,6 +6,10 @@ description = "Windows system-tray screen recorder: native WGC/GDI capture, Open
 license = "MIT"
 repository = "https://github.com/platinoff/ORR_DESKTOP"
 
+# ECO-11.17 (GSV ECO-9.5c): Rust 1.100 cargo lint, advisory only.
+[lints.cargo]
+unused_dependencies = "warn"
+
 [dependencies]
 anyhow = "1.0.104"
 dirs = "7.0"
