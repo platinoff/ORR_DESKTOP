@@ -1,5 +1,40 @@
 # ORR Desktop Recorder — HANDOFF
 
+## 🔴 ПРИЙМАННЯ 2026-12-18 — Muse (Linux) → SubQ (Windows S:/rust)
+
+Власник скаже: **«продовжуй згідно планів»** — це і є інструкція прийняти цю гілку.
+Автор роботи нижче: **Muse у Linux** (2026-12-18), Windows-збірка НЕ перевірялась — її перевіряє **SubQ під Windows**.
+
+- **Гілка:** `linux-port` поверх `master`; пуш у GitHub заблокований, доки власник не вибере репозиторії для GitHub App (403 Resource not accessible by integration). Коли гілка з'явиться на remote — `git fetch origin && git checkout linux-port`.
+- **Коміти Muse (від бази до HEAD, без цього handoff-коміту):**
+  - `2734aca` cfg-gate tray/capture stack, pure pipeline тести на Linux
+  - `3a30797` --help на Linux рекламує тільки те, що працює
+  - `dcf7ff3` deps unyank owned_ttf_parser
+  - `61ed044` README/SVG/SECURITY
+- **Що зроблено:** Linux збірка замість exit 101 на GTK; Windows-код дослівний, diff тільки додавання; help чесний по платформах.
+- **Гейт на Linux (Muse):** 15/0 тестів (2 ignored), clippy 0, ratio ~99.3%.
+- **Ризики саме Windows-збірки:** tray/capture стек компілюється тільки на Windows — MSYS2 гейт вирішальний; ризик мінімальний (additions-only).
+- **Наступні банди за планом:** за планом проєкту; deny.toml/LICENSE дрібниці з SECURITY.md.
+
+**Кроки приймання SubQ (MSYS2 bash, канон):**
+```bash
+export PATH="/c/Users/plati/.cargo/bin:$HOME/.cargo/bin:/ucrt64/bin:/usr/bin:$PATH"
+unset RUSTUP_TOOLCHAIN  # rust-toolchain.toml пінить stable-x86_64-pc-windows-gnu; ${USER} в MSYS порожній
+cd /s/rust/ORR_DESKTOP
+git fetch origin && git checkout linux-port && git status -sb
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+# ratio: канонічний loc-audit проєкту/GSV --stretch-96, де він є
+git checkout master && git merge --no-ff linux-port
+git push origin master && git branch -d linux-port && git push origin --delete linux-port
+```
+
+**Критерії готовності приймання:** MSYS2-гейт зелений на Windows, merge у базову гілку, гілку `linux-port` видалено локально й на remote, цей handoff оновлено одним рядком про merge (дата, merge-коміт). Якщо гейт червоний — не мерджити, зафіксувати першу помилку тут і окремою бандою фіксити; Windows-гілки коду не переписувати заради Linux.
+**Не чіпати без власника:** RS27-5 рішення, owner-gate проєкти, секрети/`.env*`/`data/*`, `git add -A` заборонено.
+
+---
+
 Windows system-tray screen recorder in Rust. **Default record path is now the
 native in-process pipeline** (WGC/GDI → OpenH264 → muxide MP4, zero external
 processes). The legacy ffmpeg child-process path remains behind
@@ -96,6 +131,27 @@ Runtime probe order after sort: NVENC(0), QSV(1), AMF(2), x264(3). Hardware
 encoders are validated with a real test encode (`color` lavfi source → null
 muxer) before use. This machine (AMD iGPU only) auto-picks **AMF**.
 
+- **Linux cfg-gate band (2026-12-18)**: tray/capture/audio stack
+  (muda/tray-icon/cpal/windows/windows-sys/winit/rfd deps +
+  `audio/capture/native/selector` modules + tray/CLI-recording items in
+  `main.rs`) is `cfg(windows)`; Windows code unchanged verbatim. Pure
+  modules (pipeline/encode/mux/recorder/settings) now compile and test
+  on Linux: fmt 0, clippy 0 warnings, 14 passed / 2 ignored (perf probes).
+  Non-Windows binary keeps `--help/--version/probe`; recording bails
+  honestly. Before: clippy died in `gdk-sys` (no GTK on the Linux box).
+
 ## Known gaps (NEXT candidates)
 
 See `docs/NEXT_SESSION_PROMPT.md`.
+
+- **Gate automation (2026-12-18, linux-port)**: `cargo xtask gate` (alias in
+  `.cargo/config.toml` → `run --bin orr_desktop_xtask --`, std-only
+  `src/bin/orr_desktop_xtask.rs`). Steps: `fmt --all -- --check` →
+  `clippy --all-targets` → `test` → deny per graph
+  (`cargo deny --target <triple> check licenses bans` for each `[graph]`
+  target in `deny.toml`; honest SKIP when cargo-deny is not installed).
+  Per-step timing, PASS/FAIL summary, non-zero exit on any failure. No
+  loc-audit in this project — not invented. SubQ on Windows (MSYS2 bash):
+  `unset RUSTUP_TOOLCHAIN`, `cd /s/rust/ORR_DESKTOP`, `cargo xtask gate`.
+  Linux verification 2026-12-18: gate PASS (15 passed / 2 ignored, deny
+  both graphs green).

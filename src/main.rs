@@ -1,27 +1,51 @@
+// Windows-only stages (WGC/GDI capture, layered selector overlay, tray
+// session orchestration, cpal audio) are cfg-gated so the pure pipeline
+// modules (pipeline/encode/mux/recorder/settings) compile and test on
+// Linux; the recorder itself remains a Windows product.
+#[cfg(windows)]
 mod audio;
+#[cfg(windows)]
 mod capture;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod encode;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod mux;
+#[cfg(windows)]
 mod native;
 mod pipeline;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod recorder;
+#[cfg(windows)]
 mod selector;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod settings;
 
 use anyhow::Result;
+#[cfg(windows)]
 use muda::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+#[cfg(windows)]
 use recorder::{Encoder, Mode, Quality, Rect};
+#[cfg(windows)]
 use selector::Outcome;
+#[cfg(windows)]
 use settings::Settings;
+#[cfg(windows)]
 use std::path::PathBuf;
+#[cfg(windows)]
 use std::sync::{Arc, atomic::AtomicBool};
+#[cfg(windows)]
 use std::time::{Duration, Instant};
+#[cfg(windows)]
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
+#[cfg(windows)]
 use winit::application::ApplicationHandler;
+#[cfg(windows)]
 use winit::event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy};
 
+#[cfg(windows)]
 const FPS_CHOICES: [u32; 3] = [24, 30, 60];
 
+#[cfg(windows)]
 #[derive(Debug)]
 enum UserEvent {
     Selector(Outcome),
@@ -33,12 +57,14 @@ enum UserEvent {
 
 /// One active recording through the native in-process pipeline
 /// (WGC/GDI capture -> OpenH264 -> MP4 muxing, zero child processes).
+#[cfg(windows)]
 struct RunningSession {
     handle: native::NativeSessionHandle,
     started: Instant,
     path: PathBuf,
 }
 
+#[cfg(windows)]
 struct Menus {
     _menu: Menu,
     record_full: MenuItem,
@@ -58,6 +84,7 @@ struct Menus {
     choose_dir: MenuItem,
 }
 
+#[cfg(windows)]
 struct App {
     proxy: EventLoopProxy<UserEvent>,
     cfg_path: PathBuf,
@@ -71,6 +98,42 @@ struct App {
     paused: bool,
 }
 
+/// `--help` text. Windows advertises the full recorder (verbatim);
+/// off Windows only --help/--version/probe actually run, so the help
+/// must not advertise tray/cli-rec/cli-area commands that bail.
+fn help_text(windows: bool) -> &'static str {
+    if windows {
+        "\
+ORR Desktop Recorder - system-tray screen recorder (native in-process pipeline)
+
+Usage:
+  orr_desktop                     run the tray application
+  orr_desktop probe               show detected ffmpeg encoders (legacy info)
+  orr_desktop cli-rec [s] [out]   record fullscreen for s seconds
+  orr_desktop cli-area X Y W H [s] [out]
+                                  record a fixed region
+  orr_desktop --version           print version
+
+Recording uses the native in-process pipeline (WGC/GDI capture + OpenH264 +
+MP4 muxing) - no ffmpeg required. `probe` still reports legacy ffmpeg
+encoders when ORR_FFMPEG is set (diagnostics only).
+"
+    } else {
+        "\
+ORR Desktop Recorder - system-tray screen recorder (native in-process pipeline)
+
+Usage:
+  orr_desktop probe               show detected ffmpeg encoders (legacy info)
+  orr_desktop --help              print this help
+  orr_desktop --version           print version
+
+Recording (tray, cli-rec, cli-area) is Windows-only (WGC/GDI capture);
+on this platform only --help/--version/probe are available. `probe`
+reports legacy ffmpeg encoders when ORR_FFMPEG is set (diagnostics only).
+"
+    }
+}
+
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
@@ -79,23 +142,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Some("-h") | Some("--help") => {
-            println!(
-                "ORR Desktop Recorder - system-tray screen recorder (native in-process pipeline)"
-            );
-            println!();
-            println!("Usage:");
-            println!("  orr_desktop                     run the tray application");
-            println!(
-                "  orr_desktop probe               show detected ffmpeg encoders (legacy info)"
-            );
-            println!("  orr_desktop cli-rec [s] [out]   record fullscreen for s seconds");
-            println!("  orr_desktop cli-area X Y W H [s] [out]");
-            println!("                                  record a fixed region");
-            println!("  orr_desktop --version           print version");
-            println!();
-            println!("Recording uses the native in-process pipeline (WGC/GDI capture + OpenH264 +");
-            println!("MP4 muxing) - no ffmpeg required. `probe` still reports legacy ffmpeg");
-            println!("encoders when ORR_FFMPEG is set (diagnostics only).");
+            print!("{}", help_text(cfg!(windows)));
             Ok(())
         }
         Some("probe") => {
@@ -109,12 +156,21 @@ fn main() -> Result<()> {
             }
             Ok(())
         }
+        #[cfg(windows)]
         Some("cli-rec") => cli_record(&args),
+        #[cfg(windows)]
         Some("cli-area") => cli_area(&args),
+        #[cfg(windows)]
         _ => gui(),
+        #[cfg(not(windows))]
+        _ => anyhow::bail!(
+            "orr_desktop recording is Windows-only (WGC/GDI capture + tray); \
+             on this platform only --help/--version/probe are available"
+        ),
     }
 }
 
+#[cfg(windows)]
 fn gui() -> Result<()> {
     let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
     let proxy = event_loop.create_proxy();
@@ -143,6 +199,7 @@ fn gui() -> Result<()> {
     Ok(())
 }
 
+#[cfg(windows)]
 impl App {
     fn busy(&self) -> bool {
         self.session.is_some() || self.selecting
@@ -362,10 +419,12 @@ impl App {
     }
 }
 
+#[cfg(windows)]
 fn index_of(id: &str, prefix: &str) -> Option<usize> {
     id.strip_prefix(prefix)?.parse::<usize>().ok()
 }
 
+#[cfg(windows)]
 impl ApplicationHandler<UserEvent> for App {
     fn resumed(&mut self, _event_loop: &ActiveEventLoop) {
         if self.tray.is_none() {
@@ -439,6 +498,7 @@ impl ApplicationHandler<UserEvent> for App {
     }
 }
 
+#[cfg(windows)]
 fn build_tray(settings: &Settings) -> Result<(TrayIcon, Menus)> {
     let menu = Menu::new();
 
@@ -607,6 +667,7 @@ fn build_tray(settings: &Settings) -> Result<(TrayIcon, Menus)> {
     Ok((tray, menus))
 }
 
+#[cfg(windows)]
 fn app_icon() -> Result<Icon> {
     const S: u32 = 64;
     let mut rgba = vec![0u8; (S * S * 4) as usize];
@@ -633,6 +694,7 @@ fn app_icon() -> Result<Icon> {
     Ok(Icon::from_rgba(rgba, S, S)?)
 }
 
+#[cfg(windows)]
 fn cli_native(seconds: u64, rect: Rect, out: PathBuf) -> Result<()> {
     let st = Settings::load(&Settings::config_path()).sanitized();
     recorder::validate_output_dir(out.parent().unwrap_or(std::path::Path::new(".")))?;
@@ -667,6 +729,7 @@ fn cli_native(seconds: u64, rect: Rect, out: PathBuf) -> Result<()> {
     Ok(())
 }
 
+#[cfg(windows)]
 fn cli_area(args: &[String]) -> Result<()> {
     let nums: Vec<i64> = args[2..].iter().filter_map(|s| s.parse().ok()).collect();
     if nums.len() < 5 {
@@ -688,6 +751,7 @@ fn cli_area(args: &[String]) -> Result<()> {
     cli_native(seconds, rect, out)
 }
 
+#[cfg(windows)]
 fn cli_record(args: &[String]) -> Result<()> {
     let seconds: u64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(5);
     let out = match args.get(3) {
@@ -698,4 +762,26 @@ fn cli_record(args: &[String]) -> Result<()> {
     println!("[cli] recording {seconds}s fullscreen via native in-process pipeline");
     let desktop = native::full_desktop_rect()?;
     cli_native(seconds, desktop, out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::help_text;
+
+    #[test]
+    fn help_advertises_only_what_runs() {
+        let win = help_text(true);
+        assert!(win.contains("run the tray application"));
+        assert!(win.contains("cli-rec [s] [out]   record fullscreen"));
+        assert!(win.contains("record a fixed region"));
+
+        let linux = help_text(false);
+        assert!(linux.contains("orr_desktop probe"));
+        assert!(linux.contains("--version"));
+        // Recording commands bail off Windows — help must not offer them.
+        assert!(!linux.contains("run the tray application"));
+        assert!(!linux.contains("record fullscreen"));
+        assert!(!linux.contains("record a fixed region"));
+        assert!(linux.contains("Windows-only"));
+    }
 }
