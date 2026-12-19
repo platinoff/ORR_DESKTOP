@@ -1,5 +1,20 @@
 # ORR Desktop Recorder — HANDOFF
 
+## Банда 2026-12-19 — власні Cursor rules (Muse Linux)
+
+Власник явно сказав «Так, продовжуй в ORR_DESKTOP» — остання банда
+автоматизації екосистеми. Додано власні правила, не копію GSV-кіта:
+`.cursor/rules/orr-session.mdc` (alwaysApply: MSYS2, одна банда —
+один коміт, `cargo xtask gate`, handoff) і
+`.cursor/rules/orr-recorder.mdc` (native pipeline дефолт, ffmpeg
+тільки діагностика `probe`, cfg(windows) стек дослівно, perf/MP4
+контракти). Твердження правил звірено з кодом цього дерева.
+Тепер власні Cursor rules у **10 з 10** доступних проєктів екосистеми.
+Гілка `linux-port` уже на remote (snapshot `2b1e838`); ця банда їде
+наступним snapshot-комітом у ту саму гілку. Приймання SubQ — як нижче,
+MSYS2-гейт вирішальний. Відкрите рішення власника без змін: MPL-2.0
+exception option-ext у `deny.toml`.
+
 ## 🔴 ПРИЙМАННЯ 2026-12-18 — Muse (Linux) → SubQ (Windows S:/rust)
 
 Власник скаже: **«продовжуй згідно планів»** — це і є інструкція прийняти цю гілку.
