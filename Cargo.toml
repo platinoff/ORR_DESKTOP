@@ -13,11 +13,16 @@ unused_dependencies = "warn"
 [dependencies]
 anyhow = "1.0.104"
 dirs = "7.0"
-muda = "0.19.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 openh264 = "0.9"
 muxide = "0.2"
+
+# Tray/capture/audio stack is Windows-only in this product; gating it lets
+# the pure pipeline modules compile and test on Linux (tray-icon/muda would
+# otherwise pull GTK system libs there). Versions unchanged.
+[target.'cfg(windows)'.dependencies]
+muda = "0.19.3"
 tray-icon = "0.24.2"
 cpal = "0.18"
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader", "Win32_System_Diagnostics_ToolHelp"] }

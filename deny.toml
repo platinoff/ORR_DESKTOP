@@ -1,0 +1,60 @@
+# cargo-deny policy — ORR_DESKTOP (ecosystem pattern, modeled on GSV deny.toml).
+#
+# Checked per graph by `cargo deny --target <triple> check licenses bans`
+# for each [graph] target below (a single combined run unifies features
+# across targets and invents phantom errors). Stream separation, as in GSV:
+#   - licenses + bans -> the hard supply-chain gate
+#   - advisories      -> visible here; security blocking stays owned by
+#                        the rustsec/OSV radar (see SECURITY.md)
+
+[graph]
+# Both shipping graphs: windows-gnu (owner box, MSYS2) and linux-gnu
+# (linux-port branch). all-features stays OFF (canon): the graphs must
+# match what actually compiles, not every optional dep in the lockfile.
+targets = [
+    "x86_64-pc-windows-gnu",
+    "x86_64-unknown-linux-gnu",
+]
+
+[licenses]
+# MIT / Apache-2.0 / BSD-3-Clause + companions actually present in the
+# windows-gnu / linux-gnu dependency graphs (cargo deny list): 0BSD,
+# BSL-1.0, Unlicense, Zlib, Unicode-3.0, ISC, BSD-2-Clause (openh264).
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "BSL-1.0",
+    "Unlicense",
+    "Zlib",
+    "Unicode-3.0",
+    "BSD-2-Clause",
+]
+
+# MPL-2.0 (weak, file-level copyleft) is NOT generally allowed; the one
+# crate already in the graph is option-ext (dirs stack). Scoped exception
+# documents reality — owner may revisit if policy should be stricter.
+[[licenses.exceptions]]
+allow = ["MPL-2.0"]
+name = "option-ext"
+version = "*"
+
+[bans]
+# Duplicate crates are a signal, not a build break — warn so the audit
+# reports them without failing the drain.
+multiple-versions = "warn"
+
+# The openssl C stack must never compile into this project on either
+# graph (windows-gnu would need a vendored OpenSSL build: perl/NASM on
+# the owner box). The ban is the tripwire if a dep ever hard-depends on
+# it for either target.
+deny = [
+    { name = "openssl" },
+    { name = "openssl-sys" },
+]
+
+[advisories]
+# Security blocking belongs to the rustsec/OSV radar. cargo-deny keeps
+# advisory findings visible here (default lint levels).

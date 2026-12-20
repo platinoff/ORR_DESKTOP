@@ -1,0 +1,45 @@
+---
+description: ORR_DESKTOP recorder specifics — native pipeline default, cfg(windows) stack, legacy ffmpeg, perf contracts
+globs: "{src/**,Cargo.toml,Cargo.lock,rust-toolchain.toml,deny.toml}"
+alwaysApply: false
+---
+
+# ORR_DESKTOP — специфіка рекордера
+
+- **Rust-first 95–100%.** Дозволені формати джерел: `.rs .md .mdc .json
+  .js .wasm`; без Python, без Java, без npm/Node. Runtime/tests/scripts —
+  `.rs` (`cargo xtask`, `cargo run --bin …`), не `.sh`/`.ps1`
+  (`scripts/build_release.sh` — legacy, новий код туди не додавати).
+- **Native pipeline — дефолт, не опція.** Запис іде in-process:
+  WGC/GDI capture (`src/capture/`) → OpenH264 encode (`src/encode/sw.rs`)
+  → muxide MP4 (`src/mux/mp4.rs`), нуль зовнішніх процесів. Не повертати
+  ffmpeg у дефолтний шлях і не спавнити дочірні процеси в native-сесії —
+  це тримає e2e-тест стабільності кількості процесів.
+- **ffmpeg — тільки діагностика.** Запис ffmpeg не потребує взагалі;
+  `src/recorder.rs` лише *звітує* про залізні енкодери для команди
+  `probe` (бінарник — `ORR_FFMPEG`, далі `%PATH%`), і без ffmpeg
+  деградує в порожні capabilities. Не повертати ffmpeg у record-шлях
+  і не будувати на ньому нові фічі.
+- **Windows-стек cfg-gated, дослівно.** tray/capture/audio
+  (`tray-icon`, `muda`, `cpal`, `windows`, `windows-sys`, `winit`, `rfd`)
+  — тільки `[target.'cfg(windows)'.dependencies]`, щоб чисті модулі
+  pipeline компілювались і тестувались на Linux. Windows-код не
+  переписувати заради Linux; Linux-правки — додавання cfg/гілок,
+  `--help` поза Windows рекламує тільки те, що реально працює.
+- **Perf — виміряні контракти, не смак.** BGRA→I420 bit-exact проти
+  серійного шляху (тест тримає), slice multithreading через
+  `max_slice_len(64 KiB)` тільки ≥1280×720, 2–4 потоки. Профіль
+  `[profile.release]` (LTO thin + strip) не ламати — таблиця
+  `[profile-release]` cargo мовчки ігнорує, цей баг уже був.
+  Perf-твердження — тільки з заміру (`--ignored --nocapture` проби
+  в handoff), не з відчуття.
+- **MP4-інваріанти тримати тестами:** ftyp першим, moov перед mdat
+  (fast-start), duration == frames/fps ±1, строго зростаючі PTS,
+  keyframe першим. Зміна mux/encode без цих тестів зеленими не їде.
+- **Чесний статус.** HW-енкодери (DXGI/D3D11) — наступний важіль за
+  планом, ще не зроблені; README/handoff не обіцяють того, чого нема.
+  Auto-update і ffmpeg bundling — за `docs/NEXT_SESSION_PROMPT.md`,
+  не вигадувати плани повз нього.
+- Залежності: нові лише з потреби; `deny.toml` (ліцензії+бани,
+  per-graph) — частина гейту, не обходити. MPL-2.0 exception
+  (option-ext) — на рев'ю власника, не розширювати мовчки.
