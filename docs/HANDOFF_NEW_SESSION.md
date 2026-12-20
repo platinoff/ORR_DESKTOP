@@ -1,5 +1,10 @@
 # ORR Desktop Recorder — HANDOFF
 
+## Приймання `linux-port` 2026-12-20 (SubQ Windows, MSYS2): MERGED
+- `linux-port` (snapshot `9c09cae`: Muse 2026-12-18..20 — xtask gate, deny.toml, cursor rules, README/SECURITY/SVG, OpenCode V2) → `master` merge `2e3c9c0` (`--no-ff`). `linux-port` видалено локально й на remote.
+- Windows-гейт `cargo xtask gate`: **PASS 144.6s** — fmt PASS 4.1s · clippy PASS 96.7s · test PASS 20.4s (**34 passed / 0 failed / 2 ignored** perf probes; реальні WGC/GDI/OpenH264/muxide тести на Windows) · deny PASS обидва графи 10.0s+10.2s (windows-gnu + linux-gnu: `bans ok, licenses ok`).
+- Owner-рішення без змін (MPL exception, ліцензія, тощо). RS27-5 не чіпався.
+
 ## Банда 2026-12-20 — OpenCode конфіг V1→V2 (Muse Linux)
 
 Власник сказав продовжувати. Кореневий `opencode.json` переведено з
