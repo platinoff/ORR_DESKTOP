@@ -1,5 +1,29 @@
 # ORR Desktop Recorder — HANDOFF
 
+## Банда 2026-12-20 — OpenCode конфіг V1→V2 (Muse Linux)
+
+Власник сказав продовжувати. Кореневий `opencode.json` переведено з
+V1-форми на native V2 за зразком LinFS/telenetis/llama-rs — тільки
+формат, значення й Windows-шляхи дослівно без змін: `skills.paths` →
+`skills` масивом `["S:/rust/GSV/.agents/skills"]`, плоский
+`mcp.gsv_mcp_openbot` → `mcp.servers.gsv_mcp_openbot`
+(`type: local`, `command` `S:/rust/GSV/target/live/gsv-mcp.exe
+--repo-root S:/rust/GSV`, `cwd` `S:/rust/GSV`); `$schema` та
+`instructions` (`S:/rust/GSV/AGENTS.md`, `AGENTS.md`,
+`docs/NEXT_SESSION_PROMPT.md`) ті самі. Локальних OpenCode-плагінів у
+дереві нема (`.opencode/` відсутній), портувати нічого. JSON валідний
+(`python3 -m json.tool`). Код не чіпався, тільки конфіг + цей handoff.
+Гейт Linux 2026-12-20 (`RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`,
+`cargo xtask gate`): PASS — fmt 0.1s, clippy 0.2s, тести 15 passed /
+0 failed / 2 ignored, deny обидва графи (`bans ok, licenses ok`),
+total 2.0s warm (перший прогін 5.6s). Гілка `linux-port`, remote head
+до банди `668ca02`; ця банда їде snapshot-комітом у ту саму гілку.
+Приймання SubQ — як нижче: MSYS2-гейт `cargo xtask gate` вирішальний,
+плюс перезапустити OpenCode (конфіг читається на старт) і перевірити,
+що skills і `mcp.servers.gsv_mcp_openbot` піднялись. Відкрите рішення
+власника без змін: MPL-2.0 exception option-ext у `deny.toml`;
+RS27-5 не чіпався.
+
 ## Банда 2026-12-19 — власні Cursor rules (Muse Linux)
 
 Власник явно сказав «Так, продовжуй в ORR_DESKTOP» — остання банда
