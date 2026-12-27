@@ -44,6 +44,15 @@ ORR Desktop is a local, single-user Windows tray recorder.
   un-yanked 0.25.3. No safe upgrade exists upstream yet; re-check when
   `winit`/`tray-icon` move. Note the flagged GTK stack is Windows-gated in
   `Cargo.toml` — it is in the lockfile, not in the Linux build.
+  Update 2026-12-27 (T8, cargo-deny 0.22.3): `deny.toml` now pins
+  `advisories.unmaintained = "all"` and `unsound = "all"` explicitly
+  (0.22.0 narrowed the defaults to `workspace`). Per-graph
+  `cargo deny --target <triple> check advisories` surfaces exactly one
+  finding on both shipping graphs: `number_prefix` (RUSTSEC-2025-0119,
+  via `indicatif` ← `muxide`); the other two 2026-12-18 findings are
+  not in either shipping graph. No unsound advisories. Warn-only
+  radar run: add `-W unmaintained`. The gate deny step remains
+  licenses/bans only.
 - Secret scan of the tracked tree: no credentials, keys or `.env` files;
   `.gitignore` covers `*.pem`/`*.key`.
 - `unsafe`: 32 sites, concentrated in the Windows capture/selector FFI

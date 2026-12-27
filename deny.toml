@@ -58,3 +58,19 @@ deny = [
 [advisories]
 # Security blocking belongs to the rustsec/OSV radar. cargo-deny keeps
 # advisory findings visible here (default lint levels).
+#
+# Scope pinned explicitly (T8, cargo-deny 0.22.3): 0.22.0 narrowed the
+# `unmaintained` default from `all` to `workspace` and added `unsound`
+# defaulting to `workspace`, so an empty [advisories] would silently stop
+# reporting unmaintained/unsound transitive crates (this graph has known
+# unmaintained transitives — see SECURITY.md audit 2026-12-18). `all`
+# preserves the pre-0.22 visibility on both graphs. Scope keys take no
+# lint level: a manual `cargo deny check advisories` now reports the
+# known unmaintained transitive(s) as errors (measured 2026-12-27:
+# number_prefix RUSTSEC-2025-0119 via muxide, both graphs); use
+# `-W unmaintained` for a warn-only radar run. The gate deny step still
+# keys on licenses/bans only, so gate blocking is unchanged.
+# Tool pin: cargo-deny 0.22.3
+# (`cargo install cargo-deny --version 0.22.3 --locked`).
+unmaintained = "all"
+unsound = "all"
