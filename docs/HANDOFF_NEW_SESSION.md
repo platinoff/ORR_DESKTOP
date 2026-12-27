@@ -1,5 +1,51 @@
 # ORR Desktop Recorder — HANDOFF
 
+## Банда T8 2026-12-27 — cargo-deny 0.22.3 scope pin (Muse Linux)
+
+Власник сказав «Ок продовжуй»; T8 (захист перед покращенням) для
+ORR_DESKTOP — найменший ризик/швидкий gate серед решти проєктів.
+Гілка `band/t8-cargo-deny` від свіжого remote `master` `1bc82a8`;
+доставка snapshot-комітом у ту саму гілку, за зеленого gate той самий
+snapshot у `master`. Один коміт, файли: `deny.toml`,
+`src/bin/orr_desktop_xtask.rs`, `SECURITY.md`, цей handoff.
+
+- **Суть:** cargo-deny 0.22.0 звузив дефолт `advisories.unmaintained`
+  з `all` до `workspace` і додав `unsound` з дефолтом `workspace`.
+  У `deny.toml` тепер явно `unmaintained = "all"` + `unsound = "all"`
+  з обґрунтуванням і піном інструмента 0.22.3
+  (`cargo install cargo-deny --version 0.22.3 --locked`), як у GSV
+  (main `a4022cc`). Політику не послаблено, ignore не додано.
+- **Виміряно до/після (cargo-deny 0.22.3, обидва графи):** до — порожній
+  `[advisories]` мовчки `advisories ok`, 0 warning; після —
+  `cargo deny --target <triple> check advisories` чесно показує
+  `error[unmaintained] number_prefix` (RUSTSEC-2025-0119, via
+  `indicatif` ← `muxide`, обидва графи; відомий з аудиту 2026-12-18,
+  safe upgrade нема) і виходить 1; warn-only радар:
+  `cargo deny --target <triple> check -W unmaintained advisories` →
+  warning + `advisories ok`, exit 0. Scope-ключі рівня не беруть,
+  тому `-W` — частина команди радара, не обхід. Unsound знахідок нема.
+- **Gate:** deny-крок як і раніше тільки `licenses bans` по графах
+  (windows-gnu + linux-gnu), блокуюча поведінка gate не змінилась;
+  xtask тепер друкує версію cargo-deny і попереджає, якщо вона не
+  пін 0.22.3 (не фейлить). Контрактний тест
+  `deny_toml_pins_advisory_scope_all` у xtask пінить обидва scope
+  і запис піна в `deny.toml`.
+- **Гейт Linux 2026-12-27** (`RUSTUP_TOOLCHAIN=stable-x86_64-unknown-linux-gnu`,
+  `cargo xtask gate`): **PASS 1.7 с warm** (перший прогін 37.3 с,
+  clippy 33.3 с) — fmt PASS, clippy PASS,
+  тести **16 passed / 0 failed / 2 ignored** (15 + 1 новий контракт),
+  deny PASS обидва графи (`bans ok, licenses ok`, cargo-deny 0.22.3
+  pinned). loc-audit/ratio у проєкті нема — не вигадували.
+  Windows/MSYS2 не перевірялось: зміни — конфіг + std-only xtask,
+  приймальний MSYS2-гейт `cargo xtask gate` на боксі власника
+  (`unset RUSTUP_TOOLCHAIN`, `cd /s/rust/ORR_DESKTOP`) вирішальний.
+- **Лишилось тікетами:** T8 для решти 8 доступних проєктів (poolAI,
+  LinFS, telenetis, llama-rs, rebook, rusty-engine, adoreble_wifi,
+  gsv-fruttyfly; GSV і ORR_DESKTOP закрито); `number_prefix` вийде
+  тільки з апгрейдом muxide/indicatif upstream; owner-рішення без
+  змін: MPL-2.0 exception `option-ext` у `deny.toml`. RS27-5 не
+  чіпався, owner-gate проєкти не чіпались, workflow не чіпались.
+
 ## Приймання `linux-port` 2026-12-20 (SubQ Windows, MSYS2): MERGED
 - `linux-port` (snapshot `9c09cae`: Muse 2026-12-18..20 — xtask gate, deny.toml, cursor rules, README/SECURITY/SVG, OpenCode V2) → `master` merge `2e3c9c0` (`--no-ff`). `linux-port` видалено локально й на remote.
 - Windows-гейт `cargo xtask gate`: **PASS 144.6s** — fmt PASS 4.1s · clippy PASS 96.7s · test PASS 20.4s (**34 passed / 0 failed / 2 ignored** perf probes; реальні WGC/GDI/OpenH264/muxide тести на Windows) · deny PASS обидва графи 10.0s+10.2s (windows-gnu + linux-gnu: `bans ok, licenses ok`).
